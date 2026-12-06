@@ -81,6 +81,6 @@ stdenv.mkDerivation (finalAttrs: {
     ];
     maintainers = with lib.maintainers; [ DrymarchonShaun ];
     mainProgram = "arma3-unix-launcher";
-    platforms = with lib.platforms; linux ++ darwin;
+    platforms = [ "x86_64-linux" ] ++ lib.platforms.darwin;
   };
 })
