@@ -1,134 +1,124 @@
 {
   lib,
+  fetchFromGitLab,
   bubblewrap,
   cacert,
-  fetchFromGitLab,
+  cargo,
   git,
   imagemagick,
+  installShellFiles,
   openmw,
   pkg-config,
   python3Packages,
   rustPlatform,
+  rustc,
   tes3cmd,
   tr-patcher,
+  versionCheckHook,
+  writableTmpDirAsHomeHook,
   zstd,
 }:
 
-let
+python3Packages.buildPythonApplication (finalAttrs: {
+  pname = "portmod";
   version = "2.9.2";
 
   src = fetchFromGitLab {
     owner = "portmod";
-    repo = "Portmod";
-    rev = "aa454a8ed943758a2f73efa82766d5f627bb3ccd"; # Release 2.9.2 has no upstream tag
-    hash = "sha256-bnCyjHy3I5ETnfvkTGPEwVD5LtrvavU9AisFvQ942l8=";
+    repo = "portmod";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-/cO+NrGJwHj0S6Ubo8uXaIx/Qw+6V71mhLPLYIcscZI=";
   };
 
-  portmod-rust = rustPlatform.buildRustPackage {
-    inherit src version;
-    pname = "portmod-rust";
+  nativeBuildInputs = [
+    cargo
+    installShellFiles
+    pkg-config
+    python3Packages.argcomplete
+    rustPlatform.cargoSetupHook
+    rustc
+  ];
 
-    cargoHash = "sha256-KVs1LqwsfWaQb91mhlyKMAh0uDEDDAJHsUSLMIfJq18=";
+  buildInputs = [ zstd ];
 
-    nativeBuildInputs = [
-      pkg-config
-      python3Packages.python
-    ];
-
-    buildInputs = [ zstd ];
-
-    doCheck = false;
-  };
-
-  bin-programs = [
+  nativeCheckInputs = [
     bubblewrap
     git
-    python3Packages.virtualenv
-    tr-patcher
-    tes3cmd
-    imagemagick
-    openmw
+    python3Packages.pytestCheckHook
+    versionCheckHook
+    writableTmpDirAsHomeHook
   ];
 
-in
-python3Packages.buildPythonApplication {
-  inherit src version;
-
-  pname = "portmod";
-  pyproject = true;
-
-  # build the rust library independently
-  prePatch = ''
-    substituteInPlace setup.py \
-      --replace "from setuptools_rust import Binding, RustExtension, Strip" "" \
-      --replace "RustExtension(\"portmodlib.portmod\", binding=Binding.PyO3, strip=Strip.Debug)" ""
-
-    substituteInPlace pyproject.toml \
-      --replace '"setuptools-rust"' ""
+  preCheck = ''
+    cp $out/${python3Packages.python.sitePackages}/portmodlib/portmod*.so portmodlib/
   '';
 
-  nativeBuildInputs = with python3Packages; [
+  postInstall = ''
+    rm $out/bin/portmod-gui
+
+    installShellCompletion --cmd portmod \
+      --bash <(register-python-argcomplete portmod --shell bash) \
+      --fish <(register-python-argcomplete portmod --shell fish) \
+      --zsh <(register-python-argcomplete portmod --shell zsh)
+  '';
+
+  build-system = with python3Packages; [
     setuptools
-    wheel
+    setuptools-rust
+    setuptools-scm
   ];
 
-  propagatedBuildInputs = with python3Packages; [
-    setuptools-scm
-    setuptools
-    requests
+  cargoDeps = rustPlatform.fetchCargoVendor {
+    inherit (finalAttrs) pname version src;
+    hash = "sha256-WT1jn0j47SgCorrR5Rak16nkqF56YuYpLYW2/xZkNfk=";
+  };
+
+  dependencies = with python3Packages; [
+    argcomplete
     chardet
     colorama
-    deprecated
-    restrictedpython
-    appdirs
+    fasteners
     gitpython
+    packaging
+    patool
     progressbar2
     python-sat
     redbaron
-    patool
-    packaging
-    fasteners
+    requests
+    restrictedpython
   ];
 
-  nativeCheckInputs =
-    with python3Packages;
-    [
-      pytestCheckHook
-    ]
-    ++ bin-programs;
-
-  preCheck = ''
-    cp ${portmod-rust}/lib/libportmod.so portmodlib/portmod.so
-    export HOME=$(mktemp -d)
-  '';
-
-  # some test require network access
-  disabledTests = [
-    "test_masters_esp"
-    "test_logging"
-    "test_execute_network_permissions"
-    "test_execute_permissions_bleed"
-    "test_git"
-    "test_sync"
-    "test_manifest"
-    "test_add_repo"
-    "test_init_prefix_interactive"
-    "test_scan_sources"
-    "test_unpack"
+  makeWrapperArgs = [
+    "--set-default"
+    "GIT_SSL_CAINFO"
+    "${cacert}/etc/ssl/certs/ca-bundle.crt"
+    "--prefix"
+    "PATH"
+    ":"
+    (lib.makeBinPath [
+      bubblewrap
+      git
+      imagemagick
+      openmw
+      tes3cmd
+      tr-patcher
+    ])
   ];
 
-  # for some reason, installPhase doesn't copy the compiled binary
-  postInstall = ''
-    cp ${portmod-rust}/lib/libportmod.so $out/${python3Packages.python.sitePackages}/portmodlib/portmod.so
+  pyproject = true;
 
-    makeWrapperArgs+=("--prefix" "GIT_SSL_CAINFO" ":" "${cacert}/etc/ssl/certs/ca-bundle.crt" \
-      "--prefix" "PATH" ":" "${lib.makeBinPath bin-programs}")
-  '';
+  pythonImportsCheck = [
+    "portmod"
+    "portmodlib.portmod"
+  ];
 
   meta = {
     description = "Mod manager for openMW based on portage";
     homepage = "https://gitlab.com/portmod/portmod";
+    changelog = "https://gitlab.com/portmod/portmod/-/blob/${finalAttrs.src.tag}/CHANGELOG.md";
     license = lib.licenses.gpl3Only;
     maintainers = with lib.maintainers; [ marius851000 ];
+    platforms = lib.platforms.linux;
+    mainProgram = "portmod";
   };
-}
+})
