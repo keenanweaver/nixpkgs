@@ -27,6 +27,12 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-51CwWqxQP+rTQgsHfnI/krJcpI9Lb6PXe/td/ztoiRY=";
   };
 
+  # missing return, crashes on load
+  postPatch = ''
+    substituteInPlace dom/include/dae/daeStringRef.h \
+      --replace-fail "{ _string == NULL; }" "{ return _string == NULL; }"
+  '';
+
   postInstall = ''
     ln -s $out/include/*/* $out/include
   '';
