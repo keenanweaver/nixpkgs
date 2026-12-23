@@ -145,10 +145,18 @@ python3Packages.buildPythonApplication {
     makeWrapperArgs+=("--prefix" "GIT_SSL_CAINFO" ":" "${cacert}/etc/ssl/certs/ca-bundle.crt" \
       "--prefix" "PATH" ":" "${lib.makeBinPath bin-programs}")
   ''
-  # openmw-mods only looks for /Applications/OpenMW.app on darwin
-  + lib.optionalString stdenv.hostPlatform.isDarwin ''
-    makeWrapperArgs+=("--set-default" "OPENMW_VERSION_FILE" "${openmw}/Applications/OpenMW.app/Contents/Resources/resources/version")
-  '';
+  + (
+    let
+      resources =
+        if stdenv.hostPlatform.isDarwin then
+          "Applications/OpenMW.app/Contents/Resources"
+        else
+          "share/openmw";
+    in
+    ''
+      makeWrapperArgs+=("--set-default" "OPENMW_VERSION_FILE" "${openmw}/${resources}/resources/version")
+    ''
+  );
 
   meta = {
     description = "Mod manager for openMW based on portage";
