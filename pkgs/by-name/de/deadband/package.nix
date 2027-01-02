@@ -5,6 +5,7 @@
   libusb1,
   linuxHeaders,
   nix-update-script,
+  nixosTests,
   openssl,
   python3Packages,
   qt6,
@@ -140,6 +141,7 @@ python3Packages.buildPythonApplication (finalAttrs: {
   versionCheckKeepEnvironment = [ "PYTHONDONTWRITEBYTECODE" ];
 
   passthru = {
+    tests = { inherit (nixosTests) deadband; };
     updateScript = nix-update-script { };
   };
 

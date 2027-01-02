@@ -550,6 +550,7 @@ in
   dawarich = runTest ./web-apps/dawarich.nix;
   dconf = runTest ./dconf.nix;
   ddns-updater = runTest ./ddns-updater.nix;
+  deadband = runTest ./deadband.nix;
   deconz = runTest ./deconz.nix;
   deluge = runTest ./deluge.nix;
   dendrite = runTest ./matrix/dendrite.nix;
