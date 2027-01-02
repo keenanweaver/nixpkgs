@@ -117,6 +117,7 @@
   ./hardware/tenstorrent.nix
   ./hardware/tuxedo-drivers.nix
   ./hardware/ubertooth.nix
+  ./hardware/udev-hid-bpf.nix
   ./hardware/uinput.nix
   ./hardware/uni-sync.nix
   ./hardware/usb-modeswitch.nix

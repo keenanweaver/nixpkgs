@@ -1981,6 +1981,7 @@ in
   tzpfms = runTest ./tzpfms.nix;
   tzupdate = runTest ./tzupdate.nix;
   ucarp = runTest ./ucarp.nix;
+  udev-hid-bpf = runTest ./udev-hid-bpf.nix;
   udisks2 = runTest ./udisks2.nix;
   udp-over-tcp = runTest ./udp-over-tcp.nix;
   udp514-journal = runTest ./udp514-journal.nix;

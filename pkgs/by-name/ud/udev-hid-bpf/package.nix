@@ -12,6 +12,7 @@
   meson,
   ninja,
   nix-update-script,
+  nixosTests,
   pkg-config,
   python3Packages,
   rustPlatform,
@@ -106,6 +107,7 @@ stdenv.mkDerivation (finalAttrs: {
   };
 
   passthru = {
+    tests = { inherit (nixosTests) udev-hid-bpf; };
     updateScript = nix-update-script { };
   };
 
